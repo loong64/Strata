@@ -19,6 +19,12 @@
 #elif defined(__APPLE__)
 #include <sys/sysctl.h>
 #endif
+#elif defined(__loongarch__) && defined(__loongarch64)
+#define STRATA_QUANT_LOONGARCH64 1
+#if defined(__linux__)
+#include <sys/auxv.h>
+#include <asm/hwcap.h>
+#endif
 #endif
 
 namespace strata::quant {
@@ -100,6 +106,25 @@ Caps probe() {
     sz = sizeof v;
     c.i8mm = sysctlbyname("hw.optional.arm.FEAT_I8MM", &v, &sz, nullptr, 0) == 0 && v;
 #endif
+#elif defined(STRATA_QUANT_LOONGARCH64)
+#if defined(__linux__)
+    const unsigned long hw = getauxval(AT_HWCAP);
+#ifdef HWCAP_LOONGARCH_LSX
+    c.lsx = (hw & HWCAP_LOONGARCH_LSX) != 0;
+#else
+    c.lsx = ((hw >> 4) & 1) != 0;
+#endif
+#ifdef HWCAP_LOONGARCH_LASX
+    c.lasx = (hw & HWCAP_LOONGARCH_LASX) != 0;
+#else
+    c.lasx = ((hw >> 5) & 1) != 0;
+#endif
+#endif
+    const char* f = std::getenv("STRATA_FORCE_ISA");
+    if (f != nullptr && *f != 0) {
+        if (!std::strcmp(f, "lsx")) c.lasx = false;
+        else if (!std::strcmp(f, "scalar")) c.lsx = c.lasx = false;
+    }
 #endif
     return c;
 }
@@ -117,12 +142,15 @@ Isa best_isa() noexcept {
     if (c.avx2) return Isa::Avx2;
     if (c.avx) return Isa::Avx1;
     if (c.neon && c.dotprod) return Isa::Neon;   // the tier is ggml-cpu's dotprod flavour (the i8mm two-row code is not in it)
+    if (c.lasx) return Isa::Lasx;
+    if (c.lsx) return Isa::Lsx;
     return Isa::Scalar;
 }
 
 Arith default_arith() noexcept {
     const Caps& c = caps();
     if (c.neon) return c.dotprod ? Arith::Neon : Arith::Generic;
+    if (c.lasx || c.lsx) return Arith::LoongArch;
     if (c.avx2) return Arith::Avx2;
     if (c.avx) return Arith::Avx;
     return Arith::Generic;
@@ -133,6 +161,8 @@ bool isa_ok(Isa i) noexcept {
     switch (i) {
         case Isa::Scalar: return true;
         case Isa::Neon: return c.neon && c.dotprod;
+        case Isa::Lsx: return c.lsx;
+        case Isa::Lasx: return c.lasx;
         case Isa::Avx1: return c.avx;
         case Isa::Avx2: return c.avx2;
         case Isa::Avx512: return c.avx512 && c.avx512_vnni;
@@ -144,6 +174,8 @@ const char* isa_name(Isa i) noexcept {
     switch (i) {
         case Isa::Scalar: return "scalar";
         case Isa::Neon: return "neon";
+        case Isa::Lsx: return "lsx";
+        case Isa::Lasx: return "lasx";
         case Isa::Avx1: return "avx";
         case Isa::Avx2: return "avx2";
         case Isa::Avx512: return "avx512";
@@ -157,6 +189,7 @@ const char* arith_name(Arith a) noexcept {
         case Arith::Avx: return "avx";
         case Arith::Avx2: return "avx2";
         case Arith::Neon: return "neon";
+        case Arith::LoongArch: return "loongarch";
     }
     return "?";
 }
