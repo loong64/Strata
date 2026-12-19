@@ -101,6 +101,9 @@ endif()
 
 # HIP's link step produces a PIE; make Strata and ggml objects PIC for the ROCm linker.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(loongarch64|loong64)$" AND NOT WIN32)
+  add_link_options(-fuse-ld=bfd)
+endif()
 
 set(STRATA_HIP_COMPAT_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include/strata/hip_compat")
 add_library(strata_hip_runtime INTERFACE)
