@@ -15,11 +15,12 @@
 
 namespace strata::quant {
 
-enum class Isa : int { Scalar = 0, Neon = 1, Avx1 = 2, Avx2 = 3, Avx512 = 4 };
+enum class Isa : int { Scalar = 0, Neon = 1, Lsx = 2, Lasx = 3, Avx1 = 4, Avx2 = 5, Avx512 = 6 };
 
 /// The arithmetic contract of a kernel.  Generic = ggml's `_generic` C code (what a build without SIMD runs), Avx = its `__AVX__`
-/// branches, Avx2 = its `__AVX2__` branches (also what a native AVX-512 build runs for floats), Neon = its Arm branches.
-enum class Arith : int { Generic = 0, Avx = 1, Avx2 = 2, Neon = 3 };
+/// branches, Avx2 = its `__AVX2__` branches (also what a native AVX-512 build runs for floats), Neon = its Arm branches,
+/// LoongArch = its LoongArch LSX/LASX branches.
+enum class Arith : int { Generic = 0, Avx = 1, Avx2 = 2, Neon = 3, LoongArch = 4 };
 
 const char* isa_name(Isa i) noexcept;
 const char* arith_name(Arith a) noexcept;
@@ -36,6 +37,8 @@ struct Caps {
     bool neon = false;      ///< arm64
     bool dotprod = false;
     bool i8mm = false;
+    bool lsx = false;       ///< loongarch64 128-bit SIMD
+    bool lasx = false;      ///< loongarch64 256-bit SIMD
 };
 
 const Caps& caps() noexcept;

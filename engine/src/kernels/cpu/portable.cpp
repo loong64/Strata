@@ -24,6 +24,11 @@
 
 #if defined(__ARM_NEON)
 #include <arm_neon.h>
+#elif defined(__loongarch_asx)
+#include <lasxintrin.h>
+#include <lsxintrin.h>
+#elif defined(__loongarch_sx)
+#include <lsxintrin.h>
 #endif
 
 namespace strata::kernels::cpu {
@@ -194,6 +199,40 @@ void bf16_rows_dot_multi(const uint16_t* w, int rows, int cols, const float* x, 
                 acc1 = vfmaq_f32(acc1, w1, vld1q_f32(xt + c + 4));
             }
             s = vaddvq_f32(vaddq_f32(acc0, acc1));
+#elif defined(__loongarch_asx)
+            __m256 acc0 = (__m256) __lasx_xvldi(0);
+            __m256 acc1 = (__m256) __lasx_xvldi(0);
+            const __m256i zero256 = __lasx_xvldi(0);
+            for (; c + 16 <= cols; c += 16) {
+                const __m256i h = __lasx_xvld(wr + c, 0);
+                const __m256 w0 = (__m256) __lasx_xvilvl_h(h, zero256);   // [h0..3 | h8..11] << 16
+                const __m256 w1 = (__m256) __lasx_xvilvh_h(h, zero256);   // [h4..7 | h12..15] << 16
+                const __m256i x0 = __lasx_xvld(xt + c, 0);                // [x0..3 | x4..7]
+                const __m256i x1 = __lasx_xvld(xt + c + 8, 0);            // [x8..11 | x12..15]
+                const __m256 xv0 = (__m256) __lasx_xvpermi_q(x1, x0, 0x20); // [x0..3 | x8..11]
+                const __m256 xv1 = (__m256) __lasx_xvpermi_q(x1, x0, 0x31); // [x4..7 | x12..15]
+                acc0 = __lasx_xvfmadd_s(w0, xv0, acc0);
+                acc1 = __lasx_xvfmadd_s(w1, xv1, acc1);
+            }
+            __m256 sumv = __lasx_xvfadd_s(acc0, acc1);
+            alignas(32) float tmp[8];
+            __lasx_xvst(sumv, tmp, 0);
+            s = ((tmp[0] + tmp[1]) + (tmp[2] + tmp[3])) + ((tmp[4] + tmp[5]) + (tmp[6] + tmp[7]));
+#elif defined(__loongarch_sx)
+            __m128 acc0 = (__m128) __lsx_vldi(0);
+            __m128 acc1 = (__m128) __lsx_vldi(0);
+            const __m128i zero128 = __lsx_vldi(0);
+            for (; c + 8 <= cols; c += 8) {
+                const __m128i h = __lsx_vld(wr + c, 0);
+                const __m128 w0 = (__m128) __lsx_vilvl_h(h, zero128);
+                const __m128 w1 = (__m128) __lsx_vilvh_h(h, zero128);
+                acc0 = __lsx_vfmadd_s(w0, (__m128) __lsx_vld(xt + c, 0), acc0);
+                acc1 = __lsx_vfmadd_s(w1, (__m128) __lsx_vld(xt + c + 4, 0), acc1);
+            }
+            __m128 sumv = __lsx_vfadd_s(acc0, acc1);
+            alignas(16) float tmp[4];
+            __lsx_vst(sumv, tmp, 0);
+            s = (tmp[0] + tmp[1]) + (tmp[2] + tmp[3]);
 #endif
             for (; c < cols; ++c) s += bf16f(wr[c]) * xt[c];
             out[(size_t) t * rows + r] = s;

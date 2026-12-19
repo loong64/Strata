@@ -295,6 +295,9 @@ if(STRATA_CPU_X86)
 else()
   add_library(strata_kernels_cpu STATIC src/kernels/cpu/portable.cpp src/kernels/cpu/pool.cpp
               src/kernels/cpu/expert_layout.cpp src/kernels/cpu/hadamard.cpp)
+  if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(loongarch64|loong64)$")
+    set_source_files_properties(src/kernels/cpu/portable.cpp PROPERTIES COMPILE_OPTIONS "-mlsx;-mlasx")
+  endif()
 endif()
 target_include_directories(strata_kernels_cpu PUBLIC include)
 # expert_layout.cpp (above) names the AVX1 rung of the Q2_0 rows and the activation quantizer; with STRATA_NATIVE_EXPERTS=ON
