@@ -860,7 +860,8 @@ void native_gu_rows_impl(const NativeFmt& f, const uint8_t* blob, const void* co
     static const int x4_mode = strata::quant::dot_x4_mode(std::getenv("STRATA_DOT_X4"), std::getenv("STRATA_NO_DOT_X4"));   // 0.2.23: on from 2 tokens, off for 1 (dot_x4_policy.hpp; #6552, #7075)
     const strata::quant::DotX4Kernel* x4 =
         (strata::quant::dot_x4_enabled(x4_mode, nt) && (Arithmetic == NativeArithmetic::Default || flavour_avx2()))
-            ? strata::quant::dot_x4_kernel((strata::quant::Type) f.gu_type, strata::quant::Arith::Avx2)
+            ? strata::quant::dot_x4_kernel((strata::quant::Type) f.gu_type,
+                Arithmetic == NativeArithmetic::Default ? strata::quant::default_arith() : strata::quant::Arith::Avx2)
             : nullptr;
 #endif
     // BW-G: the weights a few rows ahead are requested while this row is computed (row_prefetch.hpp); the same bits
@@ -1061,7 +1062,8 @@ void native_down_rows_impl(const NativeFmt& f, const uint8_t* blob, const void* 
     static const int x4_mode = strata::quant::dot_x4_mode(std::getenv("STRATA_DOT_X4"), std::getenv("STRATA_NO_DOT_X4"));   // see native_gu_rows_impl
     const strata::quant::DotX4Kernel* x4 =
         (strata::quant::dot_x4_enabled(x4_mode, nt) && (Arithmetic == NativeArithmetic::Default || flavour_avx2()))
-            ? strata::quant::dot_x4_kernel((strata::quant::Type) f.d_type, strata::quant::Arith::Avx2)
+            ? strata::quant::dot_x4_kernel((strata::quant::Type) f.d_type,
+                Arithmetic == NativeArithmetic::Default ? strata::quant::default_arith() : strata::quant::Arith::Avx2)
             : nullptr;
 #endif
     const int pf_rows = row_pf_bytes() > 0 ? (int) ((size_t) (row_pf_bytes() + (int) f.d_row - 1) / f.d_row) : 0;
