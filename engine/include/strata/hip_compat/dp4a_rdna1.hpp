@@ -15,21 +15,16 @@
 namespace strata::hip_compat {
 
 __device__ __forceinline__ int dp4a_rdna1(int a, int b, int c) {
-    const uint32_t ua = (uint32_t)a, ub = (uint32_t)b;
-    int p0 = (int)(int8_t)(ua) * (int)(int8_t)(ub);
-    int p1 = (int)(int8_t)(ua >> 8) * (int)(int8_t)(ub >> 8);
-    int p2 = (int)(int8_t)(ua >> 16) * (int)(int8_t)(ub >> 16);
-    int p3 = (int)(int8_t)(ua >> 24) * (int)(int8_t)(ub >> 24);
-    // An empty asm on each product keeps the back end from fusing the four products into a dot instruction (gfx1012 would
-    // otherwise get one): the byte multiplies stay SDWA multiplies and the sum stays three-input adds.
-#if defined(__HIP_DEVICE_COMPILE__)
-    asm("" : "+v"(p0));
-    asm("" : "+v"(p1));
-    asm("" : "+v"(p2));
-    asm("" : "+v"(p3));
-#endif
-    // unsigned adds keep the wrap-around defined
-    return (int)((uint32_t)c + (uint32_t)p0 + (uint32_t)p1 + (uint32_t)p2 + (uint32_t)p3);
+    // Issue #8208: RDNA1 SDWA inline asm avoids VGPR blowup and restores ~3.3x prompt speed on gfx1010.
+    int lo, hi;
+    asm("v_mul_i32_i24 %1, sext(%3), sext(%4) dst_sel:DWORD dst_unused:UNUSED_PAD src0_sel:BYTE_0 src1_sel:BYTE_0\n"
+        "v_mul_i32_i24 %2, sext(%3), sext(%4) dst_sel:DWORD dst_unused:UNUSED_PAD src0_sel:BYTE_1 src1_sel:BYTE_1\n"
+        "v_add3_u32 %0, %1, %2, %0\n"
+        "v_mul_i32_i24 %1, sext(%3), sext(%4) dst_sel:DWORD dst_unused:UNUSED_PAD src0_sel:BYTE_2 src1_sel:BYTE_2\n"
+        "v_mul_i32_i24 %2, sext(%3), sext(%4) dst_sel:DWORD dst_unused:UNUSED_PAD src0_sel:BYTE_3 src1_sel:BYTE_3\n"
+        "v_add3_u32 %0, %1, %2, %0\n"
+        : "+&v"(c), "=&v"(lo), "=&v"(hi) : "v"(a), "v"(b));
+    return c;
 }
 
 }  // namespace strata::hip_compat
