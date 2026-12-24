@@ -52,9 +52,11 @@ HIP_ARCHS = "gfx1030;gfx1031;gfx1032;gfx1100;gfx1101;gfx1102;gfx1150;gfx1151;gfx
 HIP_VARIANTS = {
     "rx9070": "gfx1200;gfx1201",
     "rx7900": "gfx1100;gfx1101;gfx1102",
-    "rx6000": "gfx1030;gfx1031;gfx1032",
+    "rx6000": "gfx1030;gfx1031;gfx1032;gfx1034",
+    "rx5000": "gfx1010;gfx1011;gfx1012",
     "halo": "gfx1151",
     "gfx1151": "gfx1151",
+    **{a: a for a in ("gfx1010", "gfx1011", "gfx1012", "gfx1030", "gfx1031", "gfx1032", "gfx1034", "gfx1100", "gfx1101", "gfx1102", "gfx1200", "gfx1201")},
 }
 SYCL_TARGETS = "spir64,bmg-g31,bmg-g21"
 

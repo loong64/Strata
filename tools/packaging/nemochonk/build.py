@@ -69,7 +69,15 @@ MIN_DRIVER = {"cuda13": "580.65", "cuda12": "575.51"}
 TOOLKIT_MAJOR = {"cuda13": "13", "cuda12": "12"}
 HIP_ARCHS = "gfx1030;gfx1031;gfx1032;gfx1100;gfx1101;gfx1102;gfx1150;gfx1151;gfx1200;gfx1201"
 #: the Linux HIP packages, one per card family: the variant names and archs of tools/packaging/build_hip_linux.sh (PR #10368 + gfx1151 Strix Halo)
-HIP_VARIANTS = {"rx9070": "gfx1200;gfx1201", "rx7900": "gfx1100;gfx1101;gfx1102", "rx6000": "gfx1030;gfx1031;gfx1032", "halo": "gfx1151", "gfx1151": "gfx1151"}
+HIP_VARIANTS = {
+    "rx9070": "gfx1200;gfx1201",
+    "rx7900": "gfx1100;gfx1101;gfx1102",
+    "rx6000": "gfx1030;gfx1031;gfx1032;gfx1034",
+    "rx5000": "gfx1010;gfx1011;gfx1012",
+    "halo": "gfx1151",
+    "gfx1151": "gfx1151",
+    **{a: a for a in ("gfx1010", "gfx1011", "gfx1012", "gfx1030", "gfx1031", "gfx1032", "gfx1034", "gfx1100", "gfx1101", "gfx1102", "gfx1200", "gfx1201")},
+}
 #: the HIP build of the ncx runtime is its own CMake project (as NCSY_DIR is for SYCL): the root CMake's ncx target does not compile as HIP
 HIP_DIR = "hip"
 SYCL_TARGETS = "spir64,intel_gpu_bmg_g31"

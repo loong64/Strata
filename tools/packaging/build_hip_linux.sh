@@ -30,7 +30,9 @@ JOBS=${JOBS:-16}
 case "$V" in
   rx9070) ARCHS=${ARCHS:-gfx1200;gfx1201} ;;
   rx7900) ARCHS=${ARCHS:-gfx1100;gfx1101;gfx1102} ;;
-  rx6000) ARCHS=${ARCHS:-gfx1030;gfx1031;gfx1032} ;;   # RDNA2: no WMMA (plain kernels), no hipBLASLt kernels; built, not tested on a real RX 6000 card
+  rx6000) ARCHS=${ARCHS:-gfx1030;gfx1031;gfx1032;gfx1034} ;;
+  rx5000) ARCHS=${ARCHS:-gfx1010;gfx1011;gfx1012} ;;
+  gfx1010|gfx1011|gfx1012|gfx1030|gfx1031|gfx1032|gfx1034|gfx1100|gfx1101|gfx1102|gfx1200|gfx1201) ARCHS=${ARCHS:-$V} ;;
   halo)   ARCHS=${ARCHS:-gfx1151} ;;
   strixpoint) ARCHS=${ARCHS:-gfx1150;gfx1152} ;;   # 0.2.34: Radeon 890M / 880M (Strix Point); + gfx1152 = Radeon 860M / 840M (Krackan Point, same Ryzen AI 300 line, built, not run on one). Compile-only on Linux (tested on Windows)
   igpu)   ARCHS=${ARCHS:-gfx1103;gfx1150;gfx1152} ;;   # gfx1152 (Krackan Point) built with them, not run by the release team
