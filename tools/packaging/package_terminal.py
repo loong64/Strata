@@ -83,6 +83,12 @@ PYTHON_PINS = {
         "sha256": "b342ccfb577fda349d0237c98b24848234ca767c10f034628a5ff9fc858d662f",
         "python": "python/bin/python3", "archive": "tar.gz",
     },
+    "linux-loongarch64": {
+        "file": "cpython-3.12.14+20260825-loongarch64-unknown-linux-gnu-install_only.tar.gz",
+        "sha256": "6195b4496d77f13f0e2b32ec53ad17d0a934187032d00868c12838bd190d3c78",
+        "url": "https://github.com/loong64/python-build-standalone/releases/download/20260825/cpython-3.12.14%2B20260825-loongarch64-unknown-linux-gnu-install_only.tar.gz",
+        "python": "python/bin/python3", "archive": "tar.gz",
+    },
     "darwin-arm64": {
         "file": f"cpython-{PYTHON_VERSION}+{PBS_RELEASE}-aarch64-apple-darwin-install_only.tar.gz",
         "sha256": "83dcb04777c798bd95f3687acf9ae84b09860272ee6bdfb05be8bcf9447f75b8",
@@ -90,7 +96,7 @@ PYTHON_PINS = {
     },
 }
 for _pin in PYTHON_PINS.values():
-    _pin["url"] = PBS_BASE + _pin["file"].replace("+", "%2B")
+    _pin.setdefault("url", PBS_BASE + _pin["file"].replace("+", "%2B"))
 
 #: Kept for callers of the Mac-only script: the macOS pin.
 PYTHON_PIN = {**PYTHON_PINS["darwin-arm64"], "target": "darwin-arm64"}
@@ -165,6 +171,8 @@ def host_target() -> str:
         return "linux-x86_64"
     if sys.platform.startswith("linux") and machine in ("aarch64", "arm64"):
         return "linux-aarch64"
+    if sys.platform.startswith("linux") and machine in ("loongarch64", "loong64"):
+        return "linux-loongarch64"
     if sys.platform == "darwin" and machine in ("arm64", "aarch64"):
         return "darwin-arm64"
     raise SystemExit(f"no terminal target for {sys.platform}/{machine}")

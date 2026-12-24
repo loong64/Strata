@@ -1,0 +1,52 @@
+# Hash-pinned runtime packages for the linux-loongarch64 terminal archive (CPython 3.12, cp312).
+# Made by packaging/lock_wheels.py from requirements.txt + requirements-monitor.txt; installed at BUILD time with
+#   pip install --require-hashes --no-deps --only-binary=:all: -r <this file>
+# and never on the user's PC. To change a package: edit requirements.txt, run lock_wheels.py, review the diff.
+certifi==2026.10.19 \
+    --hash=sha256:42d35340cc5b9ba78e818ddbff0c5b1c2b779de448a340fd1b989f5fa8670e1b
+charset-normalizer==3.5.1 \
+    --hash=sha256:6df0ec430f9a831772c23ca5a224cba36517a58a84bb32c32bb59a9fa67c47f6
+idna==3.20 \
+    --hash=sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
+jinja2==3.1.6 \
+    --hash=sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67
+linkify-it-py==2.2.3 \
+    --hash=sha256:6f559c39c0a40dcb935f3b1e98c7ee6c82d9f1fe6da4d17bdc7be6276b1a647f
+markdown-it-py==4.4.0 \
+    --hash=sha256:54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad
+markupsafe==3.0.3 \
+    --hash=sha256:8f048e8475bf646894fe14586fbce5c01a4f0f30b88f1b5e5af4fb46a9fcd7a5
+mdit-py-plugins==0.8.0 \
+    --hash=sha256:f8a0ef23a46fd7f647512f9df77b66aefeabd9909ac0fa384ccfa5619c06f31d
+mdurl==0.1.2 \
+    --hash=sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8
+numpy==2.5.3 \
+    --hash=sha256:e036126ab79b03d1625e04a784a49b830a81d56e6f06bb05680e9f522b287308
+pillow==13.0.0 \
+    --hash=sha256:a840c7efdcb2d1aa07b26f53d524fd0b5b9b13b06bdc6afb53a2066f8870b83f
+platformdirs==4.16.0 \
+    --hash=sha256:b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18
+psutil==7.2.2 \
+    --hash=sha256:c9bc4e8d36f4242c41349a6c44be9b26c3dbb0cb2fe9c879f8306fc2c3f014f9
+pygments==2.21.1 \
+    --hash=sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6
+pyyaml==6.0.3 \
+    --hash=sha256:c2db444447642be09d6e36e71945d087ceab055763b76cb975f71816c051e529
+regex==2026.9.10 \
+    --hash=sha256:7f3847680fe171bf4ef7885ab2d024a1d99a79c2c0ac31ec4e3411c2af6d22b0
+requests==2.34.2 \
+    --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0
+rich==15.0.0 \
+    --hash=sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb
+textual==8.2.8 \
+    --hash=sha256:267375fd402dc8d981457212efa71f0e3365fd17bba144ba9bb3ed7563cb374a
+tqdm==4.70.1 \
+    --hash=sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73
+truststore==0.10.5 \
+    --hash=sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c
+typing-extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+urllib3==2.8.0 \
+    --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3
+zstandard==0.25.0 \
+    --hash=sha256:f3083f2893fb2e7c8d803b435e69f431bc43aa9d42d0664b0cce0fca958a8ebb
