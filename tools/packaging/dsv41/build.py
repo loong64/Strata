@@ -38,7 +38,7 @@ SHAPE = "dsv41"
 PROGRAM = "strata-dsv41"
 MODEL_FAMILY = "deepseek41"
 BACKENDS = ("cuda", "hip", "sycl", "metal")
-PLATFORMS = ("linux-x86_64", "linux-aarch64", "windows-x86_64", "macos-arm64")
+PLATFORMS = ("linux-x86_64", "linux-aarch64", "linux-loongarch64", "windows-x86_64", "macos-arm64")
 
 # CUDA architectures matching engine/src/dsv41/CMakeLists.txt + Strata release matrix.
 # cuda12 includes Pascal sm_61 and Volta sm_70 (dropped by CUDA 13) plus sm_120a (CUDA 12.8/12.9).
@@ -64,6 +64,7 @@ BUILD_ID_RE = re.compile(r"^[0-9a-f]{12}(-dirty)?\+[a-z0-9.]+-[a-z0-9_-]+$")
 ARCH_WORDS = {
     "linux-x86_64": "x86_64",
     "linux-aarch64": "aarch64",
+    "linux-loongarch64": "loongarch64",
     "windows-x86_64": "win-x86_64",
     "macos-arm64": "macos-arm64",
 }
@@ -76,6 +77,8 @@ def host_platform() -> str:
         return "windows-x86_64"
     if sys.platform == "darwin":
         return "macos-arm64"
+    if machine in ("loongarch64", "loong64"):
+        return "linux-loongarch64"
     return "linux-aarch64" if arm else "linux-x86_64"
 
 
@@ -454,7 +457,11 @@ def execute(plan: Plan, args) -> int:
             if backend == "cuda":
                 libsearch = [os.environ.get("CUDA_HOME", "/usr/local/cuda") + "/lib64"]
             elif backend == "hip":
-                libsearch = [(os.environ.get("ROCM_PATH") or "/opt/rocm") + "/lib"]
+                rocm_root = Path(os.environ.get("ROCM_PATH") or "/opt/rocm")
+                libsearch = [str(rocm_root / "lib")]
+                for sub in ("lib/llvm/lib", "lib/rocm_sysdeps/lib"):
+                    if (rocm_root / sub).is_dir():
+                        libsearch.append(str(rocm_root / sub))
             else:
                 oneapi_root = Path(args.oneapi or "/opt/intel/oneapi")
                 libsearch = [str(oneapi_root / sub) for sub in ("compiler/latest/lib", "tcm/latest/lib", "umf/latest/lib", "mkl/latest/lib") if (oneapi_root / sub).is_dir()]
@@ -463,11 +470,30 @@ def execute(plan: Plan, args) -> int:
                 cmd += ["--also", "libcublasLt.so*"]
             if backend == "sycl":
                 cmd += ["--also", "libur_adapter_level_zero*.so*", "--also", "libur_adapter_opencl*.so*", "--bundle-system", "libz.so.1"]
+            if backend == "hip":
+                rocm_root = Path(os.environ.get("ROCM_PATH") or "/opt/rocm")
+                cmd += ["--also", "libamd_comgr.so*", "--also", "libhiprtc*.so*", "--data-arch", ",".join(plan["manifest_archs"])]
+                for lib in ("rocblas", "hipblaslt"):
+                    if (rocm_root / "lib" / lib / "library").is_dir():
+                        cmd += ["--data", f"{rocm_root}/lib/{lib}/library={lib}/library"]
             sh(cmd)
             if backend == "sycl":
                 for f in [stage / plan["program"], *stage.glob("*.so"), *stage.glob("*.so.*")]:
                     if f.is_file() and not f.is_symlink():
                         sh(["patchelf", "--set-rpath", "$ORIGIN", str(f)])
+            if backend == "hip":
+                rocm_root = Path(os.environ.get("ROCM_PATH") or "/opt/rocm")
+                kpdir = rocm_root / ".kpack"
+                if kpdir.is_dir():
+                    (stage / "kpack").mkdir(exist_ok=True)
+                    for arch in plan["manifest_archs"]:
+                        kp = kpdir / f"blas_lib_{arch}.kpack"
+                        if kp.is_file():
+                            shutil.copy2(kp, stage / "kpack" / kp.name)
+                if shutil.which("patchelf"):
+                    for f in [stage / plan["program"], *stage.glob("*.so"), *stage.glob("*.so.*")]:
+                        if f.is_file() and not f.is_symlink():
+                            sh(["patchelf", "--set-rpath", "$ORIGIN", str(f)])
         elif plat.startswith("windows") and backend == "sycl":
             sbin = Path(args.oneapi) / "compiler" / "latest" / "bin"
             for pattern in ("ur_*.dll", "umf*.dll"):

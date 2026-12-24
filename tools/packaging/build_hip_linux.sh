@@ -133,7 +133,7 @@ for f in "$STAGE"/*.so "$STAGE"/*.so.*; do [ -f "$f" ] && [ ! -L "$f" ] && patch
 for f in "$STAGE/strata" "$STAGE/strata-vision" "$STAGE/strata-vision-hip"; do
   st "RUNPATH $(basename "$f"): $(readelf -d "$f" | grep -E 'RPATH|RUNPATH' | cut -d'[' -f2 | tr -d ']' | paste -sd' ')"
 done
-symbols_keep elf "$SRC" "$(if [ -n "${SHAPE:-}" ]; then echo "strata-$(echo "$SHAPE" | tr _ -)"; else echo strata-engine; fi)-$PKGVER-linux-x86_64-hip-$V" "$STAGE/strata" "$STAGE/strata-vision" "$STAGE/strata-vision-hip" >> "$S" 2>&1; chk $? "symbols kept"   # (owner decision 2026-11-25: outside the package)
+symbols_keep elf "$SRC" "$(if [ -n "${SHAPE:-}" ]; then echo "strata-$(echo "$SHAPE" | tr _ -)"; else echo strata-engine; fi)-$PKGVER-linux-$(uname -m)-hip-$V" "$STAGE/strata" "$STAGE/strata-vision" "$STAGE/strata-vision-hip" >> "$S" 2>&1; chk $? "symbols kept"   # (owner decision 2026-11-25: outside the package)
 if [ -n "${SHAPE:-}" ]; then shape_check "$STAGE/strata" >> "$S" 2>&1; chk $? "shape $SHAPE"; fi
 # the hipBLASLt version of this ROCm into BUILD.json, and the tuning tables of terminal/tools/hip that match it (architecture and version) into tuning/
 python3 tools/packaging/stage_tuning.py --stage "$STAGE" --archs "$ARCHLIST" --rocm "$HP" >> "$OUT/stage_tuning.log" 2>&1
@@ -141,8 +141,9 @@ trc=$?; st "tuning tables rc=$trc: $(tail -n 1 "$OUT/stage_tuning.log")"; [ "$tr
 [ -n "${NO_PACKAGE:-}" ] && { st "STAGE-DONE"; exit 0; }
 rm -rf "$OUT/components"; mkdir -p "$OUT/components/engine"
 ARCHARGS=""; for a in $ARCHLIST; do ARCHARGS="$ARCHARGS --arch $a"; done
+VARARGS=""; [ "$V" != "universal" ] && VARARGS="--variant $V"
 python3 tools/packaging/package_engine.py --src "$STAGE" --backend hip --version "$PKGVER" --out "$OUT/components/engine" $ARCHARGS \
-  --variant "$V" --build-id "$COMMIT+rocm" --tree $shape_pkg --notes "AMD $V build: engine, CPU picture reader, GPU picture reader${NOTE_EXTRA:-}" > "$OUT/package.log" 2>&1
+  $VARARGS --build-id "$COMMIT+rocm" --tree $shape_pkg --notes "AMD $V build: engine, CPU picture reader, GPU picture reader${NOTE_EXTRA:-}" > "$OUT/package.log" 2>&1
 chk $? "packaged"
 cat "$OUT/package.log" >> "$S"
 # every library a bundled file needs is in the package or on binary_deps.py's short base-system list (glibc, libgcc_s, libstdc++);

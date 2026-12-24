@@ -37,7 +37,7 @@ SHAPE = "glimmer"
 PROGRAM = "strata-glimmer"
 MODEL_FAMILY = "muse-glimmer-1.5-30b"
 BACKENDS = ("cuda", "hip", "sycl", "metal")
-PLATFORMS = ("linux-x86_64", "linux-aarch64", "windows-x86_64", "macos-arm64")
+PLATFORMS = ("linux-x86_64", "linux-aarch64", "linux-loongarch64", "windows-x86_64", "macos-arm64")
 
 # CUDA architectures matching engine/src/glimmer/CMakeLists.txt + Strata release matrix
 CUDA_ARCHS = {
@@ -62,6 +62,7 @@ BUILD_ID_RE = re.compile(r"^[0-9a-f]{12}(-dirty)?\+[a-z0-9.]+-[a-z0-9_-]+$")
 ARCH_WORDS = {
     "linux-x86_64": "x86_64",
     "linux-aarch64": "aarch64",
+    "linux-loongarch64": "loongarch64",
     "windows-x86_64": "win-x86_64",
     "macos-arm64": "macos-arm64",
 }
@@ -74,6 +75,8 @@ def host_platform() -> str:
         return "windows-x86_64"
     if sys.platform == "darwin":
         return "macos-arm64"
+    if machine in ("loongarch64", "loong64"):
+        return "linux-loongarch64"
     return "linux-aarch64" if arm else "linux-x86_64"
 
 
@@ -430,7 +433,11 @@ def execute(plan: Plan, args) -> int:
             if backend == "cuda":
                 libsearch = [os.environ.get("CUDA_HOME", "/usr/local/cuda") + "/lib64"]
             elif backend == "hip":
-                libsearch = [(os.environ.get("ROCM_PATH") or "/opt/rocm") + "/lib"]
+                rocm_root = Path(os.environ.get("ROCM_PATH") or "/opt/rocm")
+                libsearch = [str(rocm_root / "lib")]
+                for sub in ("lib/llvm/lib", "lib/rocm_sysdeps/lib"):
+                    if (rocm_root / sub).is_dir():
+                        libsearch.append(str(rocm_root / sub))
             else:
                 oneapi_root = Path(args.oneapi or "/opt/intel/oneapi")
                 libsearch = [str(oneapi_root / sub) for sub in ("compiler/latest/lib", "tcm/latest/lib", "umf/latest/lib", "mkl/latest/lib") if (oneapi_root / sub).is_dir()]
@@ -439,8 +446,10 @@ def execute(plan: Plan, args) -> int:
                 cmd += ["--also", "libcublasLt.so*"]
             if backend == "sycl":
                 cmd += ["--also", "libur_adapter_level_zero*.so*", "--also", "libur_adapter_opencl*.so*", "--bundle-system", "libz.so.1"]
+            if backend == "hip":
+                cmd += ["--also", "libamd_comgr.so*", "--also", "libhiprtc*.so*"]
             sh(cmd)
-            if backend == "sycl":
+            if backend == "sycl" or (backend == "hip" and shutil.which("patchelf")):
                 for f in [stage / plan["program"], *stage.glob("*.so"), *stage.glob("*.so.*")]:
                     if f.is_file() and not f.is_symlink():
                         sh(["patchelf", "--set-rpath", "$ORIGIN", str(f)])

@@ -61,7 +61,7 @@ PROGRAM = "strata-nemochonk"
 MODEL_FAMILY = "nemochonk-nano-95b-a7b"
 #: "cpu" is the CPU-SIMULATED build (NEMOCHONK_SIM_GPU): for the tests of this packaging on a PC with no GPU toolkit, never a release package (verify_pkg.py needs --allow-sim for it)
 BACKENDS = ("cuda", "hip", "sycl", "metal", "cpu")
-PLATFORMS = ("linux-x86_64", "linux-aarch64", "windows-x86_64", "macos-arm64")
+PLATFORMS = ("linux-x86_64", "linux-aarch64", "linux-loongarch64", "windows-x86_64", "macos-arm64")
 
 #: the CUDA architectures of each package, as the CMake list the pack checklist names ("a" = the architecture-specific feature set: Hopper sm_90a, Blackwell sm_120a / sm_121a)
 CUDA_ARCHS = {"cuda13": "75;86;89;90a;120a", "cuda12": "60;61;70;75", "spark": "121a"}
@@ -87,6 +87,8 @@ def host_platform() -> str:
         return "windows-x86_64"
     if sys.platform == "darwin":
         return "macos-arm64"
+    if machine in ("loongarch64", "loong64"):
+        return "linux-loongarch64"
     return "linux-aarch64" if arm else "linux-x86_64"
 
 
@@ -229,7 +231,7 @@ class Plan(dict):
 
 BUILD_ID_RE = re.compile(r"^[0-9a-f]{12}(-dirty)?\+[a-z0-9.]+-[a-z0-9_-]+$")
 #: the platform word at the end of a build id: unique per feed row (linux x86_64 and aarch64, Windows and Mac differ even with one commit and one toolchain)
-ARCH_WORDS = {"linux-x86_64": "x86_64", "linux-aarch64": "aarch64", "windows-x86_64": "win-x86_64", "macos-arm64": "macos-arm64"}
+ARCH_WORDS = {"linux-x86_64": "x86_64", "linux-aarch64": "aarch64", "linux-loongarch64": "loongarch64", "windows-x86_64": "win-x86_64", "macos-arm64": "macos-arm64"}
 
 
 def archive_commit(repo: Path) -> str:
@@ -546,6 +548,14 @@ def execute(plan: Plan, args) -> int:
                 cmd += ["--also", "libamd_comgr.so*", "--also", "libhiprtc*.so*", "--data-arch", ",".join(plan["manifest_archs"])]
                 cmd += [x for lib in ("rocblas", "hipblaslt") for x in ("--data", f"{rocm}/lib/{lib}/library={lib}/library")]
             sh(cmd)
+            if plan["dialect"] == "hip":
+                kpdir = rocm / ".kpack"
+                if kpdir.is_dir():
+                    (stage / "kpack").mkdir(exist_ok=True)
+                    for arch in plan["manifest_archs"]:
+                        kp = kpdir / f"blas_lib_{arch}.kpack"
+                        if kp.is_file():
+                            shutil.copy2(kp, stage / "kpack" / kp.name)
             if backend == "sycl" or plan["dialect"] == "hip":
                 for f in [stage / plan["program"], *stage.glob("*.so"), *stage.glob("*.so.*")]:
                     if f.is_file() and not f.is_symlink():
